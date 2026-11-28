@@ -3,12 +3,12 @@ from collections.abc import Sequence
 from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from tgbot.database.models import Account, Proxy
+from tgbot.database.models import Account, Chat, Proxy
 from tgbot.keyboards.builders import back_button, inline_button
-from tgbot.keyboards.callbacks import AccountAction, AdminAction, ProxyAction
+from tgbot.keyboards.callbacks import AccountAction, AdminAction, ChatAction, ProxyAction
 from tgbot.utils import emoji
 from tgbot.utils.formatting import mask_phone
-from tgbot.utils.statuses import account_status_emoji, proxy_status_emoji
+from tgbot.utils.statuses import account_status_emoji, chat_status_emoji, proxy_status_emoji
 
 
 def admin_menu_keyboard() -> InlineKeyboardMarkup:
@@ -17,6 +17,7 @@ def admin_menu_keyboard() -> InlineKeyboardMarkup:
             inline_button("Аккаунты", AdminAction(section="accounts"), emoji=emoji.BOT),
             inline_button("Прокси", AdminAction(section="proxies"), emoji=emoji.LINK),
         ],
+        [inline_button("Чаты", AdminAction(section="chats"), emoji=emoji.PEOPLE)],
         [inline_button("Обновить", AdminAction(section="home"), emoji=emoji.LOADING)],
     ])
 
@@ -216,4 +217,63 @@ def account_delete_keyboard(account_id: int, page: int) -> InlineKeyboardMarkup:
 def account_events_keyboard(account_id: int, page: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [back_button(AccountAction(action="open", account_id=account_id, page=page))],
+    ])
+
+
+def chats_menu_keyboard(has_dead: bool) -> InlineKeyboardMarkup:
+    rows = [
+        [
+            inline_button("Добавить", ChatAction(action="add"), emoji=emoji.SEND, style="success"),
+            inline_button("Список", ChatAction(action="list"), emoji=emoji.FILE),
+        ],
+    ]
+    if has_dead:
+        rows.append([inline_button("Мёртвые чаты", ChatAction(action="dead"), emoji=emoji.TRASH, style="danger")])
+    rows.append([back_button(AdminAction(section="home"))])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def chats_cancel_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[cancel_button(ChatAction(action="menu"))]])
+
+
+def chats_back_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [inline_button("Список чатов", ChatAction(action="list"), emoji=emoji.FILE)],
+        [back_button(ChatAction(action="menu"))],
+    ])
+
+
+def chats_list_keyboard(chats: Sequence[Chat], page: int, pages: int) -> InlineKeyboardMarkup:
+    rows = []
+    for chat in chats:
+        name = chat.display_name[:40]
+        text = f"{name} · {chat.orders_count} зак." if chat.orders_count else name
+        rows.append([
+            inline_button(text, ChatAction(action="open", chat_id=chat.id, page=page), emoji=chat_status_emoji(chat.status)),
+        ])
+    navigation = pagination_row(page, pages, lambda target: ChatAction(action="list", page=target))
+    if navigation:
+        rows.append(navigation)
+    rows.append([back_button(ChatAction(action="menu"))])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def chat_card_keyboard(chat: Chat, page: int) -> InlineKeyboardMarkup:
+    rows = []
+    if chat.link:
+        rows.append([inline_button("Открыть", url=chat.link, emoji=emoji.LINK)])
+    rows.append([
+        inline_button("Удалить", ChatAction(action="delete", chat_id=chat.id, page=page), emoji=emoji.TRASH, style="danger"),
+    ])
+    rows.append([back_button(ChatAction(action="list", page=page))])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def chats_dead_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [
+            inline_button("Да, удалить", ChatAction(action="dead_confirm"), emoji=emoji.TRASH, style="danger"),
+            cancel_button(ChatAction(action="menu")),
+        ],
     ])

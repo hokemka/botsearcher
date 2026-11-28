@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
-from tgbot.database.models import Account, AccountStatus, ProxyStatus
+from tgbot.database.models import Account, AccountChatStatus, AccountStatus, ChatStatus, ProxyStatus
 from tgbot.utils import emoji
 from tgbot.utils.emoji import PremiumEmoji
 from tgbot.utils.formatting import format_time
@@ -57,3 +57,27 @@ def proxy_status_label(status: str) -> str:
 
 def account_status_title(status: str) -> str:
     return ACCOUNT_STATUS_VIEW.get(status, (emoji.INFO, status))[1]
+
+
+CHAT_STATUS_VIEW: dict[str, tuple[PremiumEmoji, str]] = {
+    ChatStatus.PENDING: (emoji.LOADING, "ждёт вступления"),
+    ChatStatus.ACTIVE: (emoji.CHECK, "слушаем"),
+    ChatStatus.REQUESTED: (emoji.CLOCK, "заявка отправлена"),
+    ChatStatus.EXPANDED: (emoji.FILE, "папка разобрана"),
+    ChatStatus.FAILED: (emoji.CROSS, "не удалось вступить"),
+}
+
+ACCOUNT_CHAT_STATUS_TITLES: dict[str, str] = {
+    AccountChatStatus.QUEUED: "в очереди",
+    AccountChatStatus.JOINED: "вступил",
+    AccountChatStatus.REQUESTED: "ждёт одобрения",
+    AccountChatStatus.FAILED: "не вышло",
+}
+
+
+def chat_status_emoji(status: str) -> PremiumEmoji:
+    return CHAT_STATUS_VIEW.get(status, (emoji.INFO, status))[0]
+
+
+def chat_status_label(status: str) -> str:
+    return CHAT_STATUS_VIEW.get(status, (emoji.INFO, status))[1]

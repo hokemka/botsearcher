@@ -36,6 +36,10 @@ def profile_keyboard(notify: bool) -> InlineKeyboardMarkup:
             inline_button("О себе", ProfileAction(action="about"), emoji=emoji.PENCIL),
         ],
         [
+            inline_button("Ключевые слова", ProfileAction(action="keywords"), emoji=emoji.ADD_TEXT),
+            inline_button("Минус-слова", ProfileAction(action="minus_words"), emoji=emoji.CROSS),
+        ],
+        [
             inline_button(
                 notify_text,
                 ProfileAction(action="notify"),

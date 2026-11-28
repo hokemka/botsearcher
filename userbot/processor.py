@@ -116,12 +116,11 @@ class OrderProcessor:
         chat_tg_id = int(fields["chat_id"])
         msg_id = int(fields["msg_id"])
         text = fields.get("text", "")
+        if not await self.redis.set(f"msg:{chat_tg_id}:{msg_id}", 1, nx=True, ex=MESSAGE_DEDUP_TTL):
+            return
         counters = self.chat_counters[chat_tg_id]
         counters.messages += 1
         counters.last_message_at = datetime.now(UTC)
-
-        if not await self.redis.set(f"msg:{chat_tg_id}:{msg_id}", 1, nx=True, ex=MESSAGE_DEDUP_TTL):
-            return
         filters, matcher = await self.load_rules()
         verdict = filters.check(text)
         if verdict is FilterVerdict.SPAM:
