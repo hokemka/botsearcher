@@ -12,6 +12,7 @@ from config import load_config
 from tgbot.database.engine import create_engine, create_sessionmaker
 from tgbot.handlers import build_root_router
 from tgbot.middlewares import register_middlewares
+from tgbot.services.ai import DeepSeekClient
 from tgbot.utils.commands import set_bot_commands
 from tgbot.utils.logging import setup_logging
 from userbot.auth import LoginManager
@@ -40,6 +41,7 @@ async def main() -> None:
         redis=redis,
         sessionmaker=sessionmaker,
         login_manager=login_manager,
+        ai=DeepSeekClient(config.deepseek),
     )
     register_middlewares(dp, sessionmaker)
     dp.include_router(build_root_router())

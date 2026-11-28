@@ -31,6 +31,14 @@ class CategoryRepo:
         )
         return (await self.session.scalars(stmt)).all()
 
+    async def active_children(self) -> Sequence[Category]:
+        stmt = (
+            select(Category)
+            .where(Category.parent_id.is_not(None), Category.is_active)
+            .order_by(Category.parent_id, Category.sort, Category.id)
+        )
+        return (await self.session.scalars(stmt)).all()
+
     async def with_keywords(self) -> Sequence[Category]:
         stmt = (
             select(Category)

@@ -271,7 +271,7 @@ botsearcher/
 | 2 | Прокси и аккаунты | код готов, ждёт проверки на живых аккаунтах | [plans/02-proxies-accounts.md](plans/02-proxies-accounts.md) |
 | 3 | Чаты и поиск заказов | код готов, ждёт проверки на живых аккаунтах | [plans/03-chats-search.md](plans/03-chats-search.md) |
 | 4 | Админка полностью | готово | [plans/04-admin.md](plans/04-admin.md) |
-| 5 | ИИ (DeepSeek) | не начат | [plans/05-ai.md](plans/05-ai.md) |
+| 5 | ИИ (DeepSeek) | код готов, ждёт реального ключа | [plans/05-ai.md](plans/05-ai.md) |
 | 6 | Монетизация (Stars + CryptoBot) | не начат | [plans/06-payments.md](plans/06-payments.md) |
 | 7 | Деплой | не начат | [plans/07-deploy.md](plans/07-deploy.md) |
 

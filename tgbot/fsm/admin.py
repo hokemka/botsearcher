@@ -40,3 +40,7 @@ class EditFilters(StatesGroup):
 class EditCategories(StatesGroup):
     waiting_for_title = State()
     waiting_for_keywords = State()
+
+
+class EditAi(StatesGroup):
+    waiting_for_prompt = State()

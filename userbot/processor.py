@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -9,11 +10,25 @@ from redis.asyncio import Redis
 from redis.exceptions import RedisError, ResponseError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from config import Config
+from tgbot.database.models import AiUsage
 from tgbot.database.repositories import RequestRepo
+from tgbot.services.ai import (
+    AI_ENABLED_KEY,
+    AiCallUsage,
+    AiError,
+    AiSettings,
+    DeepSeekClient,
+    OrderVerdict,
+    build_classify_prompt,
+    load_ai_settings,
+)
 from tgbot.services.filters import FilterVerdict, OrderFilters, load_filters
 from tgbot.services.matching import CategoryMatcher, Recipient, find_recipients, load_category_matcher
 from tgbot.services.order_notifications import OrderCard, build_message_link, deliver_order
+from tgbot.services.notifications import notify_admins
 from tgbot.services.text import extract_budget, extract_contacts, text_hash
+from tgbot.utils import emoji
 from userbot.listener import RAW_STREAM
 
 logger = logging.getLogger(__name__)
@@ -26,6 +41,8 @@ MESSAGE_DEDUP_TTL = 2 * 24 * 3600
 TEXT_DEDUP_TTL = 24 * 3600
 RULES_TTL = 300
 COUNTERS_FLUSH_INTERVAL = 30
+AI_VERDICT_TTL = 7 * 24 * 3600
+AI_KIND_CLASSIFY = "classify"
 
 
 @dataclass(slots=True)
@@ -48,8 +65,13 @@ class OrderProcessor:
     redis: Redis
     sessionmaker: async_sessionmaker[AsyncSession]
     bot: Bot
+    config: Config
+    ai: DeepSeekClient
     filters: OrderFilters | None = None
     matcher: CategoryMatcher | None = None
+    ai_settings: AiSettings | None = None
+    ai_prompt: str = ""
+    category_slugs: dict[str, int] = field(default_factory=dict)
     rules_loaded_at: datetime | None = None
     chat_counters: defaultdict[int, ChatCounters] = field(default_factory=lambda: defaultdict(ChatCounters))
     account_orders: defaultdict[int, int] = field(default_factory=lambda: defaultdict(int))
@@ -109,8 +131,64 @@ class OrderProcessor:
                 repo = RequestRepo(session)
                 self.filters = await load_filters(repo)
                 self.matcher = await load_category_matcher(repo)
+                self.ai_settings = await load_ai_settings(repo, self.config.deepseek)
+                categories = await repo.categories.active_children()
+            self.category_slugs = {category.slug: category.id for category in categories}
+            self.ai_prompt = build_classify_prompt(
+                self.ai_settings.classify_prompt, [(category.slug, category.title) for category in categories]
+            )
             self.rules_loaded_at = now
         return self.filters, self.matcher
+
+    @property
+    def ai_enabled(self) -> bool:
+        return bool(self.ai_settings and self.ai_settings.enabled and self.ai.is_configured)
+
+    async def classify(self, text: str, digest: str) -> OrderVerdict | None:
+        cache_key = f"ai:{digest}"
+        cached = await self.redis.get(cache_key)
+        if cached:
+            try:
+                return OrderVerdict.from_data(json.loads(cached))
+            except ValueError:
+                pass
+        try:
+            verdict, usages = await self.ai.classify(self.ai_settings.model, self.ai_prompt, text)
+        except AiError as error:
+            await self.handle_ai_error(error)
+            return None
+        await self.save_usages(usages, kind=AI_KIND_CLASSIFY)
+        await self.redis.set(cache_key, verdict.to_json(), ex=AI_VERDICT_TTL)
+        return verdict
+
+    async def save_usages(self, usages: list[AiCallUsage], kind: str) -> None:
+        async with self.sessionmaker() as session:
+            repo = RequestRepo(session)
+            for usage in usages:
+                await repo.ai_usage.add(AiUsage(
+                    kind=kind,
+                    model=usage.model,
+                    prompt_tokens=usage.prompt_tokens,
+                    cache_hit_tokens=usage.cache_hit_tokens,
+                    completion_tokens=usage.completion_tokens,
+                    cost_usd=usage.cost_usd,
+                ))
+            await session.commit()
+
+    async def handle_ai_error(self, error: AiError) -> None:
+        logger.warning("AI classification failed: %s", error.message)
+        if not error.disables_ai:
+            return
+        async with self.sessionmaker() as session:
+            await RequestRepo(session).settings.set(AI_ENABLED_KEY, False)
+            await session.commit()
+        self.rules_loaded_at = None
+        await notify_admins(
+            self.bot,
+            self.config.bot.admin_ids,
+            f"{emoji.BELL} <b>ИИ выключен:</b> {error.message}. Заказы пока фильтруются по ключевым словам. "
+            "Включить обратно можно в админке, раздел «ИИ».",
+        )
 
     async def process(self, fields: dict[str, str]) -> None:
         chat_tg_id = int(fields["chat_id"])
@@ -133,11 +211,18 @@ class OrderProcessor:
             return
 
         category_ids = matcher.match(text)
+        verdict = await self.classify(text, digest) if self.ai_enabled else None
+        if verdict is not None:
+            if not verdict.accepted:
+                counters.spam += 1
+                return
+            ai_categories = [self.category_slugs[slug] for slug in verdict.categories if slug in self.category_slugs]
+            category_ids = list(dict.fromkeys([*ai_categories, *category_ids]))
         author_username = fields.get("sender_username") or None
         account_id = int(fields["account_id"]) if fields.get("account_id") else None
         sender_id = int(fields["sender_id"]) if fields.get("sender_id", "").lstrip("-").isdigit() else None
         contacts = extract_contacts(text)
-        budget = extract_budget(text)
+        budget = extract_budget(text) or (verdict.budget if verdict else None)
 
         async with self.sessionmaker() as session:
             repo = RequestRepo(session)
@@ -158,6 +243,8 @@ class OrderProcessor:
                 "category_ids": category_ids,
                 "budget": budget,
                 "link": link,
+                "ai_is_order": verdict.is_order if verdict else None,
+                "ai_summary": verdict.summary if verdict else None,
             })
             if order_id is None:
                 await session.commit()
@@ -179,6 +266,8 @@ class OrderProcessor:
             contacts=contacts,
             budget=budget,
             link=link,
+            summary=verdict.summary if verdict else None,
+            with_ai_reply=self.ai_enabled,
         )
         titles = {category_id: matcher.title(category_id) or "заказ" for category_id in category_ids}
         await self.deliveries.put(DeliveryJob(card=card, recipients=recipients, category_titles=titles))

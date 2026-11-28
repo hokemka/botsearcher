@@ -58,3 +58,8 @@ class FilterAction(CallbackData, prefix="flt"):
 class CategoryAdminAction(CallbackData, prefix="cta"):
     action: str
     category_id: int = 0
+
+
+class AiAdminAction(CallbackData, prefix="ai"):
+    action: str
+    value: str = ""

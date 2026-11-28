@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tgbot.database.repositories.accounts import AccountRepo
+from tgbot.database.repositories.ai import AiUsageRepo
 from tgbot.database.repositories.categories import CategoryRepo
 from tgbot.database.repositories.chats import ChatRepo
 from tgbot.database.repositories.orders import OrderRepo
@@ -22,6 +23,7 @@ class RequestRepo:
     accounts: AccountRepo = field(init=False)
     chats: ChatRepo = field(init=False)
     orders: OrderRepo = field(init=False)
+    ai_usage: AiUsageRepo = field(init=False)
 
     def __post_init__(self) -> None:
         self.users = UserRepo(self.session)
@@ -32,10 +34,12 @@ class RequestRepo:
         self.accounts = AccountRepo(self.session)
         self.chats = ChatRepo(self.session)
         self.orders = OrderRepo(self.session)
+        self.ai_usage = AiUsageRepo(self.session)
 
 
 __all__ = (
     "AccountRepo",
+    "AiUsageRepo",
     "CategoryRepo",
     "ChatRepo",
     "OrderRepo",

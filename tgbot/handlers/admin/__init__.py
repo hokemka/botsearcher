@@ -3,6 +3,7 @@ from aiogram import Router
 from tgbot.filters.admin import IsAdmin
 from tgbot.handlers.admin import (
     accounts,
+    ai,
     accounts_add,
     broadcast,
     categories,
@@ -30,5 +31,6 @@ def build_admin_router() -> Router:
         proxies.router,
         filters.router,
         categories.router,
+        ai.router,
     )
     return router

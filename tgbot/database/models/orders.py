@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -25,6 +25,8 @@ class Order(CreatedAtMixin, Base):
     budget: Mapped[str | None] = mapped_column(String(64))
     link: Mapped[str | None] = mapped_column(String(255))
     recipients: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    ai_is_order: Mapped[bool | None] = mapped_column(Boolean)
+    ai_summary: Mapped[str | None] = mapped_column(Text)
 
 
 class Delivery(Base):

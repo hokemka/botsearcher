@@ -10,6 +10,7 @@ from redis.asyncio import Redis
 
 from config import load_config
 from tgbot.database.engine import create_engine, create_sessionmaker
+from tgbot.services.ai import DeepSeekClient
 from tgbot.services.worker_commands import WORKER_HEARTBEAT_KEY
 from tgbot.utils.logging import setup_logging
 from userbot.chats import ChatManager
@@ -44,7 +45,9 @@ async def main() -> None:
         listener=listener,
     )
     chats = ChatManager(pool=pool, sessionmaker=sessionmaker, listener=listener)
-    processor = OrderProcessor(redis=redis, sessionmaker=sessionmaker, bot=bot)
+    processor = OrderProcessor(
+        redis=redis, sessionmaker=sessionmaker, bot=bot, config=config, ai=DeepSeekClient(config.deepseek)
+    )
     await chats.refresh_listened()
 
     stop_event = asyncio.Event()

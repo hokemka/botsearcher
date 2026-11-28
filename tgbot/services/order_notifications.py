@@ -27,6 +27,8 @@ class OrderCard:
     contacts: list[str]
     budget: str | None
     link: str | None
+    summary: str | None = None
+    with_ai_reply: bool = False
 
 
 @dataclass(slots=True)
@@ -47,10 +49,10 @@ def build_message_link(chat_tg_id: int, chat_username: str | None, msg_id: int) 
 def build_order_text(card: OrderCard, header: str) -> str:
     body = card.text if len(card.text) <= ORDER_PREVIEW_LENGTH else f"{card.text[:ORDER_PREVIEW_LENGTH]}…"
     author = f"@{escape(card.author_username)}" if card.author_username else "профиль скрыт, пишите через сообщение"
-    lines = [
-        f"<b>{emoji.BELL} Новый заказ · {escape(header)}</b>\n",
-        f"<blockquote expandable>{escape(body)}</blockquote>\n",
-    ]
+    lines = [f"<b>{emoji.BELL} Новый заказ · {escape(header)}</b>\n"]
+    if card.summary:
+        lines.append(f"{emoji.BOT} <i>{escape(card.summary)}</i>\n")
+    lines.append(f"<blockquote expandable>{escape(body)}</blockquote>\n")
     if card.budget:
         lines.append(f"{emoji.MONEY} Бюджет: <b>{escape(card.budget)}</b>")
     lines.append(f"{emoji.PEOPLE} Чат: {escape(card.chat_title)}")
@@ -70,7 +72,9 @@ def recipient_header(recipient: Recipient, category_titles: dict[int, str]) -> s
 async def send_order(bot: Bot, user_id: int, text: str, card: OrderCard) -> bool | None:
     for _ in range(3):
         try:
-            await bot.send_message(user_id, text, reply_markup=order_keyboard(card.order_id, card.link))
+            await bot.send_message(
+                user_id, text, reply_markup=order_keyboard(card.order_id, card.link, with_reply=card.with_ai_reply)
+            )
             return True
         except TelegramRetryAfter as error:
             await asyncio.sleep(error.retry_after + 1)
