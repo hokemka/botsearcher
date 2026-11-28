@@ -13,6 +13,8 @@ from tgbot.database.engine import create_engine, create_sessionmaker
 from tgbot.handlers import build_root_router
 from tgbot.middlewares import register_middlewares
 from tgbot.services.ai import DeepSeekClient
+from tgbot.services.billing_jobs import run_billing_jobs
+from tgbot.services.cryptopay import CryptoPayClient
 from tgbot.utils.commands import set_bot_commands
 from tgbot.utils.logging import setup_logging
 from userbot.auth import LoginManager
@@ -35,6 +37,7 @@ async def main() -> None:
         default=DefaultBotProperties(parse_mode=ParseMode.HTML, link_preview_is_disabled=True),
     )
     login_manager = LoginManager(config.telethon)
+    cryptopay = CryptoPayClient(config.cryptobot)
     dp = Dispatcher(
         storage=storage,
         config=config,
@@ -42,6 +45,7 @@ async def main() -> None:
         sessionmaker=sessionmaker,
         login_manager=login_manager,
         ai=DeepSeekClient(config.deepseek),
+        cryptopay=cryptopay,
     )
     register_middlewares(dp, sessionmaker)
     dp.include_router(build_root_router())
@@ -50,9 +54,11 @@ async def main() -> None:
     me = await bot.get_me()
     logger.info("Bot @%s started", me.username)
 
+    billing_task = asyncio.create_task(run_billing_jobs(bot, sessionmaker, cryptopay, config), name="billing-jobs")
     try:
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
     finally:
+        billing_task.cancel()
         await login_manager.close()
         await bot.session.close()
         await redis.aclose()

@@ -63,3 +63,15 @@ class CategoryAdminAction(CallbackData, prefix="cta"):
 class AiAdminAction(CallbackData, prefix="ai"):
     action: str
     value: str = ""
+
+
+class SubscriptionAction(CallbackData, prefix="sub"):
+    action: str
+    tariff_id: int = 0
+    payment_id: int = 0
+
+
+class TariffAdminAction(CallbackData, prefix="trf"):
+    action: str
+    tariff_id: int = 0
+    payment_id: int = 0

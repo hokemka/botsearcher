@@ -11,9 +11,11 @@ logger = logging.getLogger(__name__)
 USER_COMMANDS = [
     BotCommand(command="start", description="Главное меню"),
     BotCommand(command="profile", description="Профиль"),
+    BotCommand(command="subscription", description="Подписка"),
     BotCommand(command="help", description="Как это работает"),
     BotCommand(command="support", description="Поддержка"),
     BotCommand(command="terms", description="Условия использования"),
+    BotCommand(command="paysupport", description="Вопросы по оплате"),
 ]
 
 ADMIN_COMMANDS = [

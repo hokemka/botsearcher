@@ -22,6 +22,7 @@ class AddChats(StatesGroup):
 class AdminUsers(StatesGroup):
     waiting_for_query = State()
     waiting_for_balance = State()
+    waiting_for_grant_days = State()
 
 
 class Broadcast(StatesGroup):
@@ -44,3 +45,8 @@ class EditCategories(StatesGroup):
 
 class EditAi(StatesGroup):
     waiting_for_prompt = State()
+
+
+class EditTariffs(StatesGroup):
+    waiting_for_price = State()
+    waiting_for_refund_user = State()

@@ -5,7 +5,7 @@ from datetime import datetime
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tgbot.database.models import Delivery, Profile, User, UserCategory
+from tgbot.database.models import Delivery, Profile, Subscription, User, UserCategory
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,18 +63,24 @@ class UserRepo:
         stmt = select(User.id).where(~User.is_banned).order_by(User.id)
         return list((await self.session.scalars(stmt)).all())
 
-    async def export_rows(self) -> list[tuple[User, int]]:
+    async def export_rows(self) -> list[tuple[User, int, datetime | None]]:
         deliveries = (
             select(Delivery.user_id, func.count().label("orders"))
             .group_by(Delivery.user_id)
             .subquery()
         )
+        subscriptions = (
+            select(Subscription.user_id, func.max(Subscription.expires_at).label("expires_at"))
+            .group_by(Subscription.user_id)
+            .subquery()
+        )
         stmt = (
-            select(User, func.coalesce(deliveries.c.orders, 0))
+            select(User, func.coalesce(deliveries.c.orders, 0), subscriptions.c.expires_at)
             .outerjoin(deliveries, deliveries.c.user_id == User.id)
+            .outerjoin(subscriptions, subscriptions.c.user_id == User.id)
             .order_by(User.created_at)
         )
-        return [(user, orders) for user, orders in (await self.session.execute(stmt)).all()]
+        return [(user, orders, expires) for user, orders, expires in (await self.session.execute(stmt)).all()]
 
     async def notification_candidates(self, category_ids: list[int]) -> list[NotificationCandidate]:
         matched = func.array_remove(func.array_agg(UserCategory.category_id), None)

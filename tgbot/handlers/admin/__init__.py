@@ -12,6 +12,7 @@ from tgbot.handlers.admin import (
     panel,
     proxies,
     stats,
+    tariffs,
     users,
 )
 
@@ -32,5 +33,6 @@ def build_admin_router() -> Router:
         filters.router,
         categories.router,
         ai.router,
+        tariffs.router,
     )
     return router

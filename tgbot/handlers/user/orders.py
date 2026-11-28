@@ -13,6 +13,7 @@ from tgbot.keyboards.callbacks import OrderAction
 from tgbot.keyboards.orders import COPY_TEXT_LIMIT, ai_reply_keyboard, order_keyboard
 from tgbot.services.ai import AI_ENABLED_KEY, AiError, DeepSeekClient, build_reply_request, load_ai_settings
 from tgbot.services.notifications import notify_admins
+from tgbot.services.subscriptions import is_pro
 from tgbot.utils import emoji
 
 logger = logging.getLogger(__name__)
@@ -58,6 +59,9 @@ async def callback_generate_reply(
     settings = await load_ai_settings(repo, config.deepseek)
     if not settings.enabled or not ai.is_configured:
         await callback.answer("ИИ-отклики сейчас выключены", show_alert=True)
+        return
+    if not await is_pro(repo, user.id):
+        await callback.answer("ИИ-отклики доступны на Pro. Оформить — в разделе «Подписка».", show_alert=True)
         return
     order = await repo.orders.get(callback_data.order_id)
     if order is None:

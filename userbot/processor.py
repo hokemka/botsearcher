@@ -27,6 +27,7 @@ from tgbot.services.filters import FilterVerdict, OrderFilters, load_filters
 from tgbot.services.matching import CategoryMatcher, Recipient, find_recipients, load_category_matcher
 from tgbot.services.order_notifications import OrderCard, build_message_link, deliver_order
 from tgbot.services.notifications import notify_admins
+from tgbot.services.subscriptions import FREE_DELAY, get_free_daily_orders
 from tgbot.services.text import extract_budget, extract_contacts, text_hash
 from tgbot.utils import emoji
 from userbot.listener import RAW_STREAM
@@ -43,6 +44,14 @@ RULES_TTL = 300
 COUNTERS_FLUSH_INTERVAL = 30
 AI_VERDICT_TTL = 7 * 24 * 3600
 AI_KIND_CLASSIFY = "classify"
+DELAYED_DELIVERIES_KEY = "deliveries:delayed"
+DELAYED_POLL_INTERVAL = 20
+DELAYED_BATCH = 100
+FREE_QUOTA_TTL = 2 * 24 * 3600
+FREE_FOOTER = (
+    f"{emoji.CLOCK} <i>На Free заказы приходят через {int(FREE_DELAY.total_seconds() // 60)} минут. "
+    "Pro — сразу и без лимита: /subscription</i>"
+)
 
 
 @dataclass(slots=True)
@@ -258,6 +267,16 @@ class OrderProcessor:
         logger.info("Order %s from %s: categories=%s recipients=%d", order_id, chat_tg_id, category_ids, len(recipients))
         if not recipients:
             return
+        async with self.sessionmaker() as session:
+            repo = RequestRepo(session)
+            pro_ids = await repo.subscriptions.pro_user_ids([item.user_id for item in recipients], datetime.now(UTC))
+            free_limit = await get_free_daily_orders(repo)
+        pro_recipients = [item for item in recipients if item.user_id in pro_ids]
+        for item in recipients:
+            if item.user_id not in pro_ids:
+                await self.schedule_free_delivery(order_id, item, free_limit)
+        if not pro_recipients:
+            return
         card = OrderCard(
             order_id=order_id,
             text=text,
@@ -270,7 +289,71 @@ class OrderProcessor:
             with_ai_reply=self.ai_enabled,
         )
         titles = {category_id: matcher.title(category_id) or "заказ" for category_id in category_ids}
-        await self.deliveries.put(DeliveryJob(card=card, recipients=recipients, category_titles=titles))
+        await self.deliveries.put(DeliveryJob(card=card, recipients=pro_recipients, category_titles=titles))
+
+    async def schedule_free_delivery(self, order_id: int, recipient: Recipient, daily_limit: int) -> None:
+        today = datetime.now(self.config.bot.timezone).strftime("%Y%m%d")
+        quota_key = f"free_quota:{recipient.user_id}:{today}"
+        used = await self.redis.incr(quota_key)
+        if used == 1:
+            await self.redis.expire(quota_key, FREE_QUOTA_TTL)
+        if used > daily_limit:
+            return
+        member = json.dumps({
+            "order_id": order_id,
+            "user_id": recipient.user_id,
+            "category_id": recipient.category_id,
+            "keyword": recipient.keyword,
+        })
+        due = datetime.now(UTC) + FREE_DELAY
+        await self.redis.zadd(DELAYED_DELIVERIES_KEY, {member: due.timestamp()})
+
+    async def run_delayed_deliveries(self) -> None:
+        while True:
+            try:
+                await self.send_due_deliveries()
+            except Exception:
+                logger.exception("Delayed deliveries failed")
+            await asyncio.sleep(DELAYED_POLL_INTERVAL)
+
+    async def send_due_deliveries(self) -> int:
+        now = datetime.now(UTC).timestamp()
+        members = await self.redis.zrangebyscore(DELAYED_DELIVERIES_KEY, 0, now, start=0, num=DELAYED_BATCH)
+        sent = 0
+        _, matcher = await self.load_rules()
+        for member in members:
+            if not await self.redis.zrem(DELAYED_DELIVERIES_KEY, member):
+                continue
+            data = json.loads(member)
+            card = await self.load_card(int(data["order_id"]))
+            if card is None:
+                continue
+            recipient = Recipient(user_id=int(data["user_id"]), category_id=data.get("category_id"),
+                                  keyword=data.get("keyword"))
+            titles = {recipient.category_id: matcher.title(recipient.category_id) or "заказ"} if recipient.category_id else {}
+            await self.deliver(DeliveryJob(card=card, recipients=[recipient], category_titles=titles))
+            sent += 1
+        return sent
+
+    async def load_card(self, order_id: int) -> OrderCard | None:
+        async with self.sessionmaker() as session:
+            repo = RequestRepo(session)
+            order = await repo.orders.get(order_id)
+            if order is None:
+                return None
+            chat = await repo.chats.get(order.chat_id) if order.chat_id else None
+        return OrderCard(
+            order_id=order.id,
+            text=order.text,
+            chat_title=(chat.title if chat else None) or "чат",
+            author_username=order.author_username,
+            contacts=list(order.contacts or []),
+            budget=order.budget,
+            link=order.link,
+            summary=order.ai_summary,
+            with_ai_reply=False,
+            footer=FREE_FOOTER,
+        )
 
     async def deliver(self, job: DeliveryJob) -> None:
         stats = await deliver_order(self.bot, job.card, job.recipients, job.category_titles)

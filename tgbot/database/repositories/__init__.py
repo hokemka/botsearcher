@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tgbot.database.repositories.accounts import AccountRepo
 from tgbot.database.repositories.ai import AiUsageRepo
+from tgbot.database.repositories.billing import PaymentRepo, SubscriptionRepo, TariffRepo
 from tgbot.database.repositories.categories import CategoryRepo
 from tgbot.database.repositories.chats import ChatRepo
 from tgbot.database.repositories.orders import OrderRepo
@@ -24,6 +25,9 @@ class RequestRepo:
     chats: ChatRepo = field(init=False)
     orders: OrderRepo = field(init=False)
     ai_usage: AiUsageRepo = field(init=False)
+    tariffs: TariffRepo = field(init=False)
+    subscriptions: SubscriptionRepo = field(init=False)
+    payments: PaymentRepo = field(init=False)
 
     def __post_init__(self) -> None:
         self.users = UserRepo(self.session)
@@ -35,6 +39,9 @@ class RequestRepo:
         self.chats = ChatRepo(self.session)
         self.orders = OrderRepo(self.session)
         self.ai_usage = AiUsageRepo(self.session)
+        self.tariffs = TariffRepo(self.session)
+        self.subscriptions = SubscriptionRepo(self.session)
+        self.payments = PaymentRepo(self.session)
 
 
 __all__ = (
@@ -43,9 +50,12 @@ __all__ = (
     "CategoryRepo",
     "ChatRepo",
     "OrderRepo",
+    "PaymentRepo",
     "ProfileRepo",
     "ProxyRepo",
     "RequestRepo",
     "SettingRepo",
+    "SubscriptionRepo",
+    "TariffRepo",
     "UserRepo",
 )

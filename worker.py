@@ -60,6 +60,7 @@ async def main() -> None:
         asyncio.create_task(chats.run(), name="worker-chats"),
         asyncio.create_task(processor.run(), name="worker-processor"),
         asyncio.create_task(processor.run_deliveries(), name="worker-deliveries"),
+        asyncio.create_task(processor.run_delayed_deliveries(), name="worker-delayed-deliveries"),
         asyncio.create_task(processor.run_counters_flush(), name="worker-counters"),
         asyncio.create_task(send_heartbeats(redis, pool), name="worker-heartbeat"),
         asyncio.create_task(pool.run_health_loop(HEALTH_CHECK_INTERVAL), name="worker-health"),

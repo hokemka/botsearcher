@@ -6,11 +6,26 @@ from tgbot.database.models import User
 from tgbot.database.repositories import RequestRepo
 from tgbot.keyboards.callbacks import CategoryAction
 from tgbot.keyboards.user import MENU_CATEGORIES, category_children_keyboard, category_roots_keyboard
-from tgbot.services.categories import get_child_options, get_root_options, set_all_children, toggle_user_category
+from tgbot.services.categories import (
+    CategoryLimitError,
+    get_child_options,
+    get_root_options,
+    set_all_children,
+    toggle_user_category,
+)
+from tgbot.services.subscriptions import FREE_CATEGORIES_LIMIT, is_pro
 from tgbot.utils import emoji
 from tgbot.utils.messages import edit_or_send
 
 router = Router(name="user_categories")
+
+FREE_LIMIT_ALERT = (
+    f"На Free доступно {FREE_CATEGORIES_LIMIT} направление. Снимите текущее или оформите Pro в разделе «Подписка»."
+)
+
+
+async def categories_limit(repo: RequestRepo, user_id: int) -> int | None:
+    return None if await is_pro(repo, user_id) else FREE_CATEGORIES_LIMIT
 
 ROOTS_TEXT = (
     f"<b>{emoji.TAG} Направления</b>\n\n"
@@ -72,7 +87,13 @@ async def callback_open_category(
 async def callback_toggle_category(
     callback: CallbackQuery, callback_data: CategoryAction, user: User, repo: RequestRepo
 ) -> None:
-    category = await toggle_user_category(repo, user.id, callback_data.category_id)
+    try:
+        category = await toggle_user_category(
+            repo, user.id, callback_data.category_id, await categories_limit(repo, user.id)
+        )
+    except CategoryLimitError:
+        await callback.answer(FREE_LIMIT_ALERT, show_alert=True)
+        return
     if category is None or category.parent_id is None:
         await callback.answer("Направление не найдено", show_alert=True)
         return
@@ -84,6 +105,13 @@ async def callback_toggle_category(
 async def callback_set_all_categories(
     callback: CallbackQuery, callback_data: CategoryAction, user: User, repo: RequestRepo
 ) -> None:
-    await set_all_children(repo, user.id, callback_data.category_id, selected=callback_data.action == "all")
+    try:
+        await set_all_children(
+            repo, user.id, callback_data.category_id, selected=callback_data.action == "all",
+            limit=await categories_limit(repo, user.id),
+        )
+    except CategoryLimitError:
+        await callback.answer(FREE_LIMIT_ALERT, show_alert=True)
+        return
     await render_children(callback, repo, user.id, callback_data.category_id)
     await callback.answer()

@@ -1,6 +1,14 @@
 from tgbot.database.models.accounts import Account, AccountEvent, AccountStatus
 from tgbot.database.models.ai import AiUsage
 from tgbot.database.models.base import Base
+from tgbot.database.models.billing import (
+    Payment,
+    PaymentProvider,
+    PaymentStatus,
+    Subscription,
+    SubscriptionSource,
+    Tariff,
+)
 from tgbot.database.models.categories import Category, UserCategory
 from tgbot.database.models.chats import AccountChat, AccountChatStatus, Chat, ChatKind, ChatStatus
 from tgbot.database.models.orders import Delivery, Order
@@ -22,11 +30,17 @@ __all__ = (
     "ChatStatus",
     "Delivery",
     "Order",
+    "Payment",
+    "PaymentProvider",
+    "PaymentStatus",
     "Profile",
     "Proxy",
     "ProxyStatus",
     "ProxyType",
     "Setting",
+    "Subscription",
+    "SubscriptionSource",
+    "Tariff",
     "User",
     "UserCategory",
 )

@@ -29,6 +29,7 @@ class OrderCard:
     link: str | None
     summary: str | None = None
     with_ai_reply: bool = False
+    footer: str | None = None
 
 
 @dataclass(slots=True)
@@ -60,6 +61,8 @@ def build_order_text(card: OrderCard, header: str) -> str:
     extra = [contact for contact in card.contacts if contact.lstrip("@").lower() != (card.author_username or "").lower()]
     if extra:
         lines.append(f"{emoji.LINK} Контакты в тексте: {escape(', '.join(extra))}")
+    if card.footer:
+        lines.append(f"\n{card.footer}")
     return "\n".join(lines)
 
 

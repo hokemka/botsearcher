@@ -30,6 +30,7 @@ def admin_menu_keyboard() -> InlineKeyboardMarkup:
             inline_button("Категории", AdminAction(section="categories"), emoji=emoji.TAG),
             inline_button("ИИ", AdminAction(section="ai"), emoji=emoji.CODE),
         ],
+        [inline_button("Тарифы и оплаты", AdminAction(section="tariffs"), emoji=emoji.MONEY)],
         [inline_button("Обновить", AdminAction(section="home"), emoji=emoji.LOADING)],
     ])
 

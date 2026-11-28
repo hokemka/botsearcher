@@ -9,16 +9,17 @@ MENU_PROFILE = "Профиль"
 MENU_CATEGORIES = "Направления"
 MENU_HELP = "Помощь"
 MENU_ADMIN = "Админка"
-MENU_TEXTS = frozenset({MENU_PROFILE, MENU_CATEGORIES, MENU_HELP, MENU_ADMIN})
+MENU_SUBSCRIPTION = "Подписка"
+MENU_TEXTS = frozenset({MENU_PROFILE, MENU_CATEGORIES, MENU_HELP, MENU_ADMIN, MENU_SUBSCRIPTION})
 
 
 def main_menu_keyboard(is_admin: bool) -> ReplyKeyboardMarkup:
     rows = [
         [reply_button(MENU_PROFILE, emoji.PROFILE), reply_button(MENU_CATEGORIES, emoji.TAG)],
-        [reply_button(MENU_HELP, emoji.INFO)],
+        [reply_button(MENU_SUBSCRIPTION, emoji.WALLET), reply_button(MENU_HELP, emoji.INFO)],
     ]
     if is_admin:
-        rows[1].append(reply_button(MENU_ADMIN, emoji.SETTINGS))
+        rows.append([reply_button(MENU_ADMIN, emoji.SETTINGS)])
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True, is_persistent=True)
 
 
