@@ -6,13 +6,13 @@ from aiogram import Bot
 from aiogram.client.default import DefaultBotProperties
 from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.enums import ParseMode
-from redis.asyncio import Redis
 
 from config import load_config
 from tgbot.database.engine import create_engine, create_sessionmaker
 from tgbot.services.ai import DeepSeekClient
 from tgbot.services.worker_commands import WORKER_HEARTBEAT_KEY
 from tgbot.utils.logging import setup_logging
+from tgbot.utils.redis import create_redis
 from userbot.chats import ChatManager
 from userbot.commands import listen_commands, send_heartbeats
 from userbot.health import HEALTH_CHECK_INTERVAL, StatusRecorder
@@ -31,7 +31,7 @@ async def main() -> None:
 
     engine = create_engine(config.database)
     sessionmaker = create_sessionmaker(engine)
-    redis = Redis.from_url(config.redis.url)
+    redis = create_redis(config.redis.url)
     bot = Bot(
         token=config.bot.token,
         session=AiohttpSession(proxy=config.bot.proxy) if config.bot.proxy else None,

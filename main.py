@@ -6,7 +6,6 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.enums import ParseMode
 from aiogram.fsm.storage.redis import DefaultKeyBuilder, RedisStorage
-from redis.asyncio import Redis
 
 from config import load_config
 from tgbot.database.engine import create_engine, create_sessionmaker
@@ -17,6 +16,7 @@ from tgbot.services.billing_jobs import run_billing_jobs
 from tgbot.services.cryptopay import CryptoPayClient
 from tgbot.utils.commands import set_bot_commands
 from tgbot.utils.logging import setup_logging
+from tgbot.utils.redis import create_redis
 from userbot.auth import LoginManager
 
 logger = logging.getLogger(__name__)
@@ -28,7 +28,7 @@ async def main() -> None:
 
     engine = create_engine(config.database)
     sessionmaker = create_sessionmaker(engine)
-    redis = Redis.from_url(config.redis.url)
+    redis = create_redis(config.redis.url)
     storage = RedisStorage(redis, key_builder=DefaultKeyBuilder(prefix="fsm", with_destiny=True))
 
     bot = Bot(
@@ -50,15 +50,17 @@ async def main() -> None:
     register_middlewares(dp, sessionmaker)
     dp.include_router(build_root_router())
 
-    await set_bot_commands(bot, config)
-    me = await bot.get_me()
-    logger.info("Bot @%s started", me.username)
-
-    billing_task = asyncio.create_task(run_billing_jobs(bot, sessionmaker, cryptopay, config), name="billing-jobs")
+    billing_task: asyncio.Task | None = None
     try:
+        await set_bot_commands(bot, config)
+        me = await bot.get_me()
+        logger.info("Bot @%s started", me.username)
+        logger.info("Premium emoji in messages and buttons render only if the bot owner has Telegram Premium")
+        billing_task = asyncio.create_task(run_billing_jobs(bot, sessionmaker, cryptopay, config), name="billing-jobs")
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
     finally:
-        billing_task.cancel()
+        if billing_task is not None:
+            billing_task.cancel()
         await login_manager.close()
         await bot.session.close()
         await redis.aclose()

@@ -273,7 +273,7 @@ botsearcher/
 | 4 | Админка полностью | готово | [plans/04-admin.md](plans/04-admin.md) |
 | 5 | ИИ (DeepSeek) | код готов, ждёт реального ключа | [plans/05-ai.md](plans/05-ai.md) |
 | 6 | Монетизация (Stars + CryptoBot) | код готов, ждёт тестовой среды Stars и тестнета CryptoBot | [plans/06-payments.md](plans/06-payments.md) |
-| 7 | Деплой | не начат | [plans/07-deploy.md](plans/07-deploy.md) |
+| 7 | Деплой | готово | [plans/07-deploy.md](plans/07-deploy.md) |
 
 ---
 ---

@@ -1,3 +1,4 @@
+import os
 from configparser import ConfigParser
 from dataclasses import dataclass
 from pathlib import Path
@@ -83,7 +84,12 @@ def optional_str(raw: str) -> str | None:
     return value or None
 
 
-def load_config(path: Path | str = DEFAULT_CONFIG_PATH) -> Config:
+def env_override(name: str, value: str) -> str:
+    return os.environ.get(name) or value
+
+
+def load_config(path: Path | str | None = None) -> Config:
+    path = path or os.environ.get("BOTSEARCHER_CONFIG") or DEFAULT_CONFIG_PATH
     parser = ConfigParser(interpolation=None)
     if not parser.read(path, encoding="utf-8"):
         raise FileNotFoundError(f"Config file not found: {path}")
@@ -101,8 +107,8 @@ def load_config(path: Path | str = DEFAULT_CONFIG_PATH) -> Config:
             timezone=ZoneInfo(parser.get("bot", "timezone", fallback="Europe/Moscow")),
             proxy=optional_str(parser.get("bot", "proxy", fallback="")),
         ),
-        database=DatabaseConfig(dsn=parser.get("database", "dsn")),
-        redis=RedisConfig(url=parser.get("redis", "url", fallback="redis://localhost:6379/0")),
+        database=DatabaseConfig(dsn=env_override("DATABASE_DSN", parser.get("database", "dsn", fallback=""))),
+        redis=RedisConfig(url=env_override("REDIS_URL", parser.get("redis", "url", fallback="redis://localhost:6379/0"))),
         telethon=TelethonConfig(
             api_id=int(api_id_raw) if api_id_raw.isdigit() else None,
             api_hash=optional_str(parser.get("telethon", "api_hash", fallback="")),
