@@ -12,9 +12,12 @@ from config import load_config
 from tgbot.database.engine import create_engine, create_sessionmaker
 from tgbot.services.worker_commands import WORKER_HEARTBEAT_KEY
 from tgbot.utils.logging import setup_logging
+from userbot.chats import ChatManager
 from userbot.commands import listen_commands, send_heartbeats
 from userbot.health import HEALTH_CHECK_INTERVAL, StatusRecorder
+from userbot.listener import MessageListener
 from userbot.pool import AccountPool
+from userbot.processor import OrderProcessor
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +36,16 @@ async def main() -> None:
         session=AiohttpSession(proxy=config.bot.proxy) if config.bot.proxy else None,
         default=DefaultBotProperties(parse_mode=ParseMode.HTML, link_preview_is_disabled=True),
     )
-    pool = AccountPool(config=config, sessionmaker=sessionmaker, recorder=StatusRecorder(sessionmaker, bot, config))
+    listener = MessageListener(redis)
+    pool = AccountPool(
+        config=config,
+        sessionmaker=sessionmaker,
+        recorder=StatusRecorder(sessionmaker, bot, config),
+        listener=listener,
+    )
+    chats = ChatManager(pool=pool, sessionmaker=sessionmaker, listener=listener)
+    processor = OrderProcessor(redis=redis, sessionmaker=sessionmaker, bot=bot)
+    await chats.refresh_listened()
 
     stop_event = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -41,7 +53,11 @@ async def main() -> None:
         loop.add_signal_handler(stop_signal, stop_event.set)
 
     background = [
-        asyncio.create_task(listen_commands(redis, pool), name="worker-commands"),
+        asyncio.create_task(listen_commands(redis, pool, chats), name="worker-commands"),
+        asyncio.create_task(chats.run(), name="worker-chats"),
+        asyncio.create_task(processor.run(), name="worker-processor"),
+        asyncio.create_task(processor.run_deliveries(), name="worker-deliveries"),
+        asyncio.create_task(processor.run_counters_flush(), name="worker-counters"),
         asyncio.create_task(send_heartbeats(redis, pool), name="worker-heartbeat"),
         asyncio.create_task(pool.run_health_loop(HEALTH_CHECK_INTERVAL), name="worker-health"),
     ]
@@ -54,6 +70,8 @@ async def main() -> None:
         for task in background:
             task.cancel()
         await asyncio.gather(*background, return_exceptions=True)
+        await processor.flush_counters()
+        await chats.flush_read_counters()
         await pool.shutdown()
         await redis.delete(WORKER_HEARTBEAT_KEY)
         await redis.aclose()

@@ -1,9 +1,19 @@
+from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tgbot.database.models import Profile, User
+from tgbot.database.models import Profile, User, UserCategory
+
+
+@dataclass(frozen=True, slots=True)
+class NotificationCandidate:
+    user_id: int
+    keywords: list[str]
+    minus_words: list[str]
+    matched_category_ids: frozenset[int]
 
 
 class UserRepo:
@@ -30,6 +40,36 @@ class UserRepo:
         if since is not None:
             stmt = stmt.where(User.created_at >= since)
         return await self.session.scalar(stmt) or 0
+
+
+    async def notification_candidates(self, category_ids: list[int]) -> list[NotificationCandidate]:
+        matched = func.array_remove(func.array_agg(UserCategory.category_id), None)
+        stmt = (
+            select(User.id, Profile.keywords, Profile.minus_words, matched)
+            .join(Profile, Profile.user_id == User.id)
+            .outerjoin(
+                UserCategory,
+                and_(UserCategory.user_id == User.id, UserCategory.category_id.in_(category_ids or [-1])),
+            )
+            .where(~User.is_banned, ~User.blocked_bot, Profile.notify)
+            .group_by(User.id, Profile.keywords, Profile.minus_words)
+            .having(or_(func.count(UserCategory.category_id) > 0, func.cardinality(Profile.keywords) > 0))
+        )
+        rows = await self.session.execute(stmt)
+        return [
+            NotificationCandidate(
+                user_id=user_id,
+                keywords=list(keywords or []),
+                minus_words=list(minus_words or []),
+                matched_category_ids=frozenset(categories or []),
+            )
+            for user_id, keywords, minus_words, categories in rows.all()
+        ]
+
+    async def mark_blocked(self, user_ids: Iterable[int]) -> None:
+        ids = list(user_ids)
+        if ids:
+            await self.session.execute(update(User).where(User.id.in_(ids)).values(blocked_bot=True))
 
 
 class ProfileRepo:

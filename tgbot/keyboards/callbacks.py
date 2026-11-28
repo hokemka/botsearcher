@@ -28,3 +28,14 @@ class AccountAction(CallbackData, prefix="acc"):
     action: str
     account_id: int = 0
     page: int = 0
+
+
+class OrderAction(CallbackData, prefix="ord"):
+    action: str
+    order_id: int
+
+
+class ChatAction(CallbackData, prefix="cht"):
+    action: str
+    chat_id: int = 0
+    page: int = 0

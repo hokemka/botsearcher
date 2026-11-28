@@ -31,6 +31,14 @@ class CategoryRepo:
         )
         return (await self.session.scalars(stmt)).all()
 
+    async def with_keywords(self) -> Sequence[Category]:
+        stmt = (
+            select(Category)
+            .where(Category.parent_id.is_not(None), Category.is_active, func.cardinality(Category.keywords) > 0)
+            .order_by(Category.parent_id, Category.sort, Category.id)
+        )
+        return (await self.session.scalars(stmt)).all()
+
     async def selected_ids(self, user_id: int) -> set[int]:
         stmt = select(UserCategory.category_id).where(UserCategory.user_id == user_id)
         return set((await self.session.scalars(stmt)).all())

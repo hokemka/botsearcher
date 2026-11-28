@@ -22,6 +22,7 @@ from tgbot.utils.proxy_parser import ParsedProxy
 from userbot.connection import build_client, safe_disconnect
 from userbot.devices import DeviceInfo
 from userbot.health import ACTIVE, StatusChange, StatusRecorder, classify_error, not_authorized_change
+from userbot.listener import MessageListener
 from userbot.proxy_check import check_proxy, parsed_from_model
 
 logger = logging.getLogger(__name__)
@@ -60,6 +61,7 @@ class AccountPool:
     config: Config
     sessionmaker: async_sessionmaker[AsyncSession]
     recorder: StatusRecorder
+    listener: MessageListener | None = None
     runners: dict[int, AccountRunner] = field(default_factory=dict)
     locks: defaultdict[int, asyncio.Lock] = field(default_factory=lambda: defaultdict(asyncio.Lock))
 
@@ -68,6 +70,8 @@ class AccountPool:
         return self.config.telethon.sessions_dir
 
     async def handle_command(self, command: WorkerCommand) -> None:
+        if command.action in {WorkerAction.REFRESH_CHATS, WorkerAction.LEAVE_CHAT}:
+            return
         if command.action is WorkerAction.CHECK:
             await self.check_all()
             return
@@ -194,6 +198,8 @@ class AccountPool:
             await self.recorder.disable_duplicate(plan.account_id, duplicate_of)
             return None
 
+        if self.listener is not None:
+            self.listener.attach(client, plan.account_id)
         runner = AccountRunner(account_id=plan.account_id, client=client)
         runner.watcher = asyncio.create_task(self.watch(runner), name=f"watch-account-{plan.account_id}")
         self.runners[plan.account_id] = runner
