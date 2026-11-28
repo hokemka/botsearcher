@@ -53,3 +53,7 @@ def proxy_status_emoji(status: str) -> PremiumEmoji:
 
 def proxy_status_label(status: str) -> str:
     return PROXY_STATUS_VIEW.get(status, (emoji.INFO, status))[1]
+
+
+def account_status_title(status: str) -> str:
+    return ACCOUNT_STATUS_VIEW.get(status, (emoji.INFO, status))[1]

@@ -89,6 +89,6 @@ class AccountRepo:
         stmt = (
             select(func.count())
             .select_from(AccountEvent)
-            .where(AccountEvent.account_id == account_id, AccountEvent.new_status.in_(statuses))
+            .where(AccountEvent.account_id == account_id, AccountEvent.new_status.in_(list(statuses)))
         )
         return await self.session.scalar(stmt) or 0

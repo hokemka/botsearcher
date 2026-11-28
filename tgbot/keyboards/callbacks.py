@@ -16,3 +16,15 @@ class HelpAction(CallbackData, prefix="help"):
 
 class AdminAction(CallbackData, prefix="adm"):
     section: str
+
+
+class ProxyAction(CallbackData, prefix="prx"):
+    action: str
+    proxy_id: int = 0
+    page: int = 0
+
+
+class AccountAction(CallbackData, prefix="acc"):
+    action: str
+    account_id: int = 0
+    page: int = 0
