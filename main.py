@@ -1,0 +1,55 @@
+import asyncio
+import logging
+
+from aiogram import Bot, Dispatcher
+from aiogram.client.default import DefaultBotProperties
+from aiogram.client.session.aiohttp import AiohttpSession
+from aiogram.enums import ParseMode
+from aiogram.fsm.storage.redis import DefaultKeyBuilder, RedisStorage
+from redis.asyncio import Redis
+
+from config import load_config
+from tgbot.database.engine import create_engine, create_sessionmaker
+from tgbot.handlers import build_root_router
+from tgbot.middlewares import register_middlewares
+from tgbot.utils.commands import set_bot_commands
+from tgbot.utils.logging import setup_logging
+
+logger = logging.getLogger(__name__)
+
+
+async def main() -> None:
+    setup_logging()
+    config = load_config()
+
+    engine = create_engine(config.database)
+    sessionmaker = create_sessionmaker(engine)
+    redis = Redis.from_url(config.redis.url)
+    storage = RedisStorage(redis, key_builder=DefaultKeyBuilder(prefix="fsm", with_destiny=True))
+
+    bot = Bot(
+        token=config.bot.token,
+        session=AiohttpSession(proxy=config.bot.proxy) if config.bot.proxy else None,
+        default=DefaultBotProperties(parse_mode=ParseMode.HTML, link_preview_is_disabled=True),
+    )
+    dp = Dispatcher(storage=storage, config=config, redis=redis, sessionmaker=sessionmaker)
+    register_middlewares(dp, sessionmaker)
+    dp.include_router(build_root_router())
+
+    await set_bot_commands(bot, config)
+    me = await bot.get_me()
+    logger.info("Bot @%s started", me.username)
+
+    try:
+        await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
+    finally:
+        await bot.session.close()
+        await redis.aclose()
+        await engine.dispose()
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except (KeyboardInterrupt, SystemExit):
+        logger.info("Bot stopped")

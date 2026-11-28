@@ -1,0 +1,10 @@
+aiogram[proxy]==3.34.0
+SQLAlchemy[asyncio]==2.1.9
+asyncpg==0.32.0
+alembic==1.20.1
+redis==8.2.0
+Telethon==1.46.0
+cryptg==0.6.1
+python-socks[asyncio]==3.2.2
+openai==3.60.0
+APScheduler==3.11.3

@@ -4,16 +4,16 @@
 
 ## Задачи
 
-- [ ] `config.py`: чтение `settings.ini` в dataclass-ы (`BotConfig`, `DatabaseConfig`, `RedisConfig`, `TelethonConfig`, `DeepSeekConfig`, `CryptoBotConfig`)
-- [ ] `tgbot/database`: async engine + sessionmaker, `Base`, модели `User`, `Profile`, `Category`, `UserCategory`, `Setting`
-- [ ] Alembic: async `env.py`, первая миграция
-- [ ] Сид категорий (дерево направлений) миграцией
-- [ ] Репозитории: `UserRepo`, `CategoryRepo`, `SettingRepo`
-- [ ] Middlewares: `DbSessionMiddleware`, `UserMiddleware` (регистрация + апдейт username), `BanMiddleware`
-- [ ] `tgbot/utils/emoji.py`: ID премиум-эмодзи константами + хелпер `tg_emoji(id, fallback)`
-- [ ] Хендлеры юзера: `/start` (главное меню), `👤 Профиль`, выбор направлений (дерево, галочки), «О себе» (FSM), `/terms`, `/support`
-- [ ] Хендлеры админа: `/admin`, фильтр `IsAdmin`, главное меню админки (кнопки разделов-заглушек)
-- [ ] `main.py`: Bot + Dispatcher + RedisStorage, роутеры, команды бота, логирование
+- [x] `config.py`: чтение `settings.ini` в dataclass-ы (`BotConfig`, `DatabaseConfig`, `RedisConfig`, `TelethonConfig`, `DeepSeekConfig`, `CryptoBotConfig`)
+- [x] `tgbot/database`: async engine + sessionmaker, `Base`, модели `User`, `Profile`, `Category`, `UserCategory`, `Setting`
+- [x] Alembic: async `env.py`, первая миграция
+- [x] Сид категорий (дерево направлений) миграцией
+- [x] Репозитории: `UserRepo`, `CategoryRepo`, `SettingRepo`
+- [x] Middlewares: `DbSessionMiddleware`, `UserMiddleware` (регистрация + апдейт username), `BanMiddleware`
+- [x] `tgbot/utils/emoji.py`: ID премиум-эмодзи константами + хелпер `tg_emoji(id, fallback)`
+- [x] Хендлеры юзера: `/start` (главное меню), `👤 Профиль`, выбор направлений (дерево, галочки), «О себе» (FSM), `/terms`, `/support`
+- [x] Хендлеры админа: `/admin`, фильтр `IsAdmin`, главное меню админки (кнопки разделов-заглушек)
+- [x] `main.py`: Bot + Dispatcher + RedisStorage, роутеры, команды бота, логирование
 
 ## Готово, когда
 
