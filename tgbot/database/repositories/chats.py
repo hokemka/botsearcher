@@ -56,6 +56,24 @@ class ChatRepo:
         rows = await self.session.execute(select(Chat.status, func.count()).group_by(Chat.status))
         return {status: count for status, count in rows.all()}
 
+    async def top(self, limit: int) -> Sequence[Chat]:
+        stmt = (
+            select(Chat)
+            .where(Chat.kind == ChatKind.CHAT, Chat.orders_count > 0)
+            .order_by(Chat.orders_count.desc(), Chat.id)
+            .limit(limit)
+        )
+        return (await self.session.scalars(stmt)).all()
+
+    async def totals(self) -> tuple[int, int, int]:
+        stmt = select(
+            func.coalesce(func.sum(Chat.messages_count), 0),
+            func.coalesce(func.sum(Chat.orders_count), 0),
+            func.coalesce(func.sum(Chat.spam_count), 0),
+        )
+        messages, orders, spam = (await self.session.execute(stmt)).one()
+        return int(messages), int(orders), int(spam)
+
     async def active_tg_ids(self) -> set[int]:
         stmt = select(Chat.tg_id).where(Chat.status == ChatStatus.ACTIVE, Chat.tg_id.is_not(None))
         return set((await self.session.scalars(stmt)).all())

@@ -17,3 +17,26 @@ class LoginAccount(StatesGroup):
 
 class AddChats(StatesGroup):
     waiting_for_chats = State()
+
+
+class AdminUsers(StatesGroup):
+    waiting_for_query = State()
+    waiting_for_balance = State()
+
+
+class Broadcast(StatesGroup):
+    waiting_for_message = State()
+    choosing_buttons = State()
+    waiting_for_button_text = State()
+    waiting_for_button_url = State()
+    confirming = State()
+
+
+class EditFilters(StatesGroup):
+    waiting_for_add = State()
+    waiting_for_remove = State()
+
+
+class EditCategories(StatesGroup):
+    waiting_for_title = State()
+    waiting_for_keywords = State()

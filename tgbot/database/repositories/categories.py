@@ -39,6 +39,30 @@ class CategoryRepo:
         )
         return (await self.session.scalars(stmt)).all()
 
+    async def all_roots(self) -> Sequence[Category]:
+        stmt = select(Category).where(Category.parent_id.is_(None)).order_by(Category.sort, Category.id)
+        return (await self.session.scalars(stmt)).all()
+
+    async def all_children(self, parent_id: int) -> Sequence[Category]:
+        stmt = select(Category).where(Category.parent_id == parent_id).order_by(Category.sort, Category.id)
+        return (await self.session.scalars(stmt)).all()
+
+    async def add(self, category: Category) -> Category:
+        self.session.add(category)
+        await self.session.flush()
+        return category
+
+    async def next_sort(self, parent_id: int | None) -> int:
+        condition = Category.parent_id.is_(None) if parent_id is None else Category.parent_id == parent_id
+        return (await self.session.scalar(select(func.coalesce(func.max(Category.sort), -1)).where(condition))) + 1
+
+    async def users_count(self, category_id: int) -> int:
+        stmt = select(func.count()).select_from(UserCategory).where(UserCategory.category_id == category_id)
+        return await self.session.scalar(stmt) or 0
+
+    async def delete(self, category: Category) -> None:
+        await self.session.delete(category)
+
     async def selected_ids(self, user_id: int) -> set[int]:
         stmt = select(UserCategory.category_id).where(UserCategory.user_id == user_id)
         return set((await self.session.scalars(stmt)).all())

@@ -16,6 +16,7 @@ from tgbot.services.worker_commands import (
 from tgbot.utils.tasks import spawn
 from userbot.chats import ChatManager
 from userbot.pool import AccountPool
+from userbot.processor import OrderProcessor
 
 logger = logging.getLogger(__name__)
 
@@ -23,8 +24,12 @@ RESUBSCRIBE_DELAY = 5
 HEARTBEAT_INTERVAL = 30
 
 
-async def dispatch_command(command: WorkerCommand, pool: AccountPool, chats: ChatManager) -> None:
-    if command.action is WorkerAction.REFRESH_CHATS:
+async def dispatch_command(
+    command: WorkerCommand, pool: AccountPool, chats: ChatManager, processor: OrderProcessor
+) -> None:
+    if command.action is WorkerAction.RELOAD_RULES:
+        processor.rules_loaded_at = None
+    elif command.action is WorkerAction.REFRESH_CHATS:
         await chats.maintenance()
     elif command.action is WorkerAction.LEAVE_CHAT:
         await chats.leave(command.account_id, command.chat_tg_id)
@@ -32,7 +37,7 @@ async def dispatch_command(command: WorkerCommand, pool: AccountPool, chats: Cha
         await pool.handle_command(command)
 
 
-async def listen_commands(redis: Redis, pool: AccountPool, chats: ChatManager) -> None:
+async def listen_commands(redis: Redis, pool: AccountPool, chats: ChatManager, processor: OrderProcessor) -> None:
     while True:
         pubsub = redis.pubsub(ignore_subscribe_messages=True)
         try:
@@ -42,7 +47,7 @@ async def listen_commands(redis: Redis, pool: AccountPool, chats: ChatManager) -
                 command = WorkerCommand.loads(message["data"])
                 if command is not None:
                     logger.info("Worker command: %s %s", command.action, command.account_id or "")
-                    spawn(dispatch_command(command, pool, chats), name=f"command-{command.action}")
+                    spawn(dispatch_command(command, pool, chats, processor), name=f"command-{command.action}")
         except RedisError as error:
             logger.warning("Redis pub/sub dropped: %s", error)
         finally:

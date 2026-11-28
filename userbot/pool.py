@@ -70,7 +70,7 @@ class AccountPool:
         return self.config.telethon.sessions_dir
 
     async def handle_command(self, command: WorkerCommand) -> None:
-        if command.action in {WorkerAction.REFRESH_CHATS, WorkerAction.LEAVE_CHAT}:
+        if command.action in {WorkerAction.REFRESH_CHATS, WorkerAction.LEAVE_CHAT, WorkerAction.RELOAD_RULES}:
             return
         if command.action is WorkerAction.CHECK:
             await self.check_all()

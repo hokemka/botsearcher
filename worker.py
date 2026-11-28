@@ -53,7 +53,7 @@ async def main() -> None:
         loop.add_signal_handler(stop_signal, stop_event.set)
 
     background = [
-        asyncio.create_task(listen_commands(redis, pool, chats), name="worker-commands"),
+        asyncio.create_task(listen_commands(redis, pool, chats, processor), name="worker-commands"),
         asyncio.create_task(chats.run(), name="worker-chats"),
         asyncio.create_task(processor.run(), name="worker-processor"),
         asyncio.create_task(processor.run_deliveries(), name="worker-deliveries"),

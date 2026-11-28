@@ -14,10 +14,19 @@ from tgbot.utils.statuses import account_status_emoji, chat_status_emoji, proxy_
 def admin_menu_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [
+            inline_button("Статистика", AdminAction(section="stats"), emoji=emoji.STATS),
+            inline_button("Пользователи", AdminAction(section="users"), emoji=emoji.PEOPLE),
+        ],
+        [inline_button("Рассылка", AdminAction(section="broadcast"), emoji=emoji.MEGAPHONE, style="primary")],
+        [
             inline_button("Аккаунты", AdminAction(section="accounts"), emoji=emoji.BOT),
             inline_button("Прокси", AdminAction(section="proxies"), emoji=emoji.LINK),
         ],
-        [inline_button("Чаты", AdminAction(section="chats"), emoji=emoji.PEOPLE)],
+        [
+            inline_button("Чаты", AdminAction(section="chats"), emoji=emoji.FILE),
+            inline_button("Фильтры", AdminAction(section="filters"), emoji=emoji.FONT),
+        ],
+        [inline_button("Категории", AdminAction(section="categories"), emoji=emoji.TAG)],
         [inline_button("Обновить", AdminAction(section="home"), emoji=emoji.LOADING)],
     ])
 

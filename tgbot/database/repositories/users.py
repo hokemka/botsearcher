@@ -5,7 +5,7 @@ from datetime import datetime
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tgbot.database.models import Profile, User, UserCategory
+from tgbot.database.models import Delivery, Profile, User, UserCategory
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +41,40 @@ class UserRepo:
             stmt = stmt.where(User.created_at >= since)
         return await self.session.scalar(stmt) or 0
 
+
+    async def count_active(self, since: datetime) -> int:
+        stmt = select(func.count()).select_from(User).where(User.last_seen_at >= since)
+        return await self.session.scalar(stmt) or 0
+
+    async def count_blocked(self) -> int:
+        return await self.session.scalar(select(func.count()).select_from(User).where(User.blocked_bot)) or 0
+
+    async def count_banned(self) -> int:
+        return await self.session.scalar(select(func.count()).select_from(User).where(User.is_banned)) or 0
+
+    async def find(self, query: str) -> User | None:
+        cleaned = query.strip()
+        if cleaned.lstrip("-").isdigit():
+            return await self.get(int(cleaned))
+        username = cleaned.removeprefix("https://t.me/").removeprefix("t.me/").lstrip("@")
+        return await self.get_by_username(username) if username else None
+
+    async def broadcast_ids(self) -> list[int]:
+        stmt = select(User.id).where(~User.is_banned).order_by(User.id)
+        return list((await self.session.scalars(stmt)).all())
+
+    async def export_rows(self) -> list[tuple[User, int]]:
+        deliveries = (
+            select(Delivery.user_id, func.count().label("orders"))
+            .group_by(Delivery.user_id)
+            .subquery()
+        )
+        stmt = (
+            select(User, func.coalesce(deliveries.c.orders, 0))
+            .outerjoin(deliveries, deliveries.c.user_id == User.id)
+            .order_by(User.created_at)
+        )
+        return [(user, orders) for user, orders in (await self.session.execute(stmt)).all()]
 
     async def notification_candidates(self, category_ids: list[int]) -> list[NotificationCandidate]:
         matched = func.array_remove(func.array_agg(UserCategory.category_id), None)

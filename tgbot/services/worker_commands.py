@@ -19,6 +19,7 @@ class WorkerAction(StrEnum):
     CHECK = "check"
     REFRESH_CHATS = "refresh_chats"
     LEAVE_CHAT = "leave_chat"
+    RELOAD_RULES = "reload_rules"
 
 
 @dataclass(frozen=True, slots=True)

@@ -47,6 +47,18 @@ class OrderRepo:
             stmt = stmt.where(Order.created_at >= since)
         return await self.session.scalar(stmt) or 0
 
+    async def count_deliveries(self, since: datetime | None = None) -> int:
+        stmt = select(func.count()).select_from(Delivery)
+        if since is not None:
+            stmt = stmt.where(Delivery.sent_at >= since)
+        return await self.session.scalar(stmt) or 0
+
+    async def count_irrelevant(self, since: datetime | None = None) -> int:
+        stmt = select(func.count()).select_from(Delivery).where(Delivery.feedback.is_not(None))
+        if since is not None:
+            stmt = stmt.where(Delivery.sent_at >= since)
+        return await self.session.scalar(stmt) or 0
+
     async def count_delivered_to(self, user_id: int) -> int:
         stmt = select(func.count()).select_from(Delivery).where(Delivery.user_id == user_id)
         return await self.session.scalar(stmt) or 0

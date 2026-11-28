@@ -39,3 +39,22 @@ class ChatAction(CallbackData, prefix="cht"):
     action: str
     chat_id: int = 0
     page: int = 0
+
+
+class UserAdminAction(CallbackData, prefix="usr"):
+    action: str
+    user_id: int = 0
+
+
+class BroadcastAction(CallbackData, prefix="bc"):
+    action: str
+
+
+class FilterAction(CallbackData, prefix="flt"):
+    action: str
+    kind: str = ""
+
+
+class CategoryAdminAction(CallbackData, prefix="cta"):
+    action: str
+    category_id: int = 0
