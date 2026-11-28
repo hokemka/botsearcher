@@ -4,20 +4,24 @@
 
 ## Задачи
 
-- [ ] Модели `Proxy`, `Account`, `AccountEvent` + миграция
-- [ ] `tgbot/utils/proxy_parser.py`: 9 форматов из `plan.md` §4 → `ParsedProxy`
-- [ ] Unit-тесты парсера (`tests/test_proxy_parser.py`)
-- [ ] `userbot/proxy_check.py`: коннект через python-socks к DC Telegram, пинг, тип (SOCKS5/HTTP автоопределение)
+- [x] Модели `Proxy`, `Account`, `AccountEvent` + миграция `0002`
+- [x] `tgbot/utils/proxy_parser.py`: 9 форматов из `plan.md` §4 → `ParsedProxy`, плюс `t.me/socks`, IPv6, URL-encoded логины, отказ на fake-TLS (`ee`) секреты
+- [x] Unit-тесты парсера (`tests/test_proxy_parser.py`, 34 теста)
+- [x] `userbot/proxy_check.py`: коннект через python-socks к DC Telegram, пинг, внешний IP, автоопределение SOCKS5 → HTTP, MTProto по TCP
+- [x] `tgbot/services/proxies.py`: добавление с дедупом и проверкой, проверка всех, выдача наименее загруженного живого прокси
 - [ ] Админка `🌐 Прокси`: добавить (текст/файл), список, проверить все, удалить битые
-- [ ] `userbot/auth.py`: импорт `.session` + `.json`, zip-пачкой; вход вручную (номер → код через дефисы → 2FA)
-- [ ] Админка `🤖 Аккаунты`: список со статусами, карточка (статистика, прокси, лог событий), вкл/выкл, удалить
-- [ ] `userbot/pool.py`: запуск клиентов с device-параметрами и прокси, автовыдача свободного прокси
-- [ ] `userbot/health.py`: health-check `get_me()` раз в 5 мин, маппинг ошибок → статус, запись `AccountEvent`, алерт админам
-- [ ] Связь bot ↔ worker через Redis pub/sub (`account:start`, `account:stop`, `account:reload`)
+- [x] `userbot/auth.py`: импорт `.session` + `.json`, zip-пачкой, конвертация Pyrogram-сессий в Telethon; `LoginManager` для входа вручную (номер → код → 2FA)
+- [x] `tgbot/services/accounts.py`: регистрация импортированных и залогиненных аккаунтов, вкл/выкл, удаление, смена прокси
+- [ ] Админка `🤖 Аккаунты`: список со статусами, карточка (статистика, прокси, лог событий), вкл/выкл, удалить, добавление файлами и по номеру
+- [ ] `userbot/pool.py`: запуск клиентов с device-параметрами и прокси, автовыдача свободного прокси, реконнект при вылете
+- [x] `userbot/health.py`: маппинг ошибок Telethon → статус, запись `AccountEvent`, алерты админам с аптаймом
+- [ ] Health-check `get_me()` раз в 5 мин (цикл в воркере)
+- [x] Связь bot → worker через Redis pub/sub: `tgbot/services/worker_commands.py` (`start`, `stop`, `reload`, `check`) + heartbeat воркера
+- [ ] Приём команд на стороне воркера
 - [ ] `worker.py`: точка входа воркера
 
 ## Готово, когда
 
-- Все 9 форматов прокси парсятся (тесты зелёные)
+- Все 9 форматов прокси парсятся (тесты зелёные) ✅
 - Аккаунт из .session+.json подключается через прокси, статус в админке 🟢
 - Отзыв сессии → статус ⚫, событие в логе, алерт админу с аптаймом

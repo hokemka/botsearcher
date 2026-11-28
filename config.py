@@ -27,11 +27,21 @@ class RedisConfig:
 
 
 @dataclass(frozen=True, slots=True)
+class TelethonDeviceConfig:
+    device_model: str
+    system_version: str
+    app_version: str
+    lang_code: str
+    system_lang_code: str
+
+
+@dataclass(frozen=True, slots=True)
 class TelethonConfig:
     api_id: int | None
     api_hash: str | None
     sessions_dir: Path
     default_proxy_type: str
+    device: TelethonDeviceConfig
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +108,13 @@ def load_config(path: Path | str = DEFAULT_CONFIG_PATH) -> Config:
             api_hash=optional_str(parser.get("telethon", "api_hash", fallback="")),
             sessions_dir=sessions_dir,
             default_proxy_type=parser.get("telethon", "default_proxy_type", fallback="socks5"),
+            device=TelethonDeviceConfig(
+                device_model=parser.get("telethon", "device_model", fallback="Desktop"),
+                system_version=parser.get("telethon", "system_version", fallback="Windows 10 x64"),
+                app_version=parser.get("telethon", "app_version", fallback="5.16.4 x64"),
+                lang_code=parser.get("telethon", "lang_code", fallback="ru"),
+                system_lang_code=parser.get("telethon", "system_lang_code", fallback="ru-RU"),
+            ),
         ),
         deepseek=DeepSeekConfig(
             api_key=optional_str(parser.get("deepseek", "api_key", fallback="")),
