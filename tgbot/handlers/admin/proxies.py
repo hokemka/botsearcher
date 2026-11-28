@@ -201,18 +201,24 @@ async def process_proxies_invalid(message: Message) -> None:
     await message.answer(f"{emoji.INFO} Нужен текст или .txt файл.", reply_markup=proxies_cancel_keyboard())
 
 
-@router.callback_query(ProxyAction.filter(F.action == "list"))
-async def callback_proxies_list(callback: CallbackQuery, callback_data: ProxyAction, repo: RequestRepo) -> None:
+async def render_proxies_list(callback: CallbackQuery, repo: RequestRepo, page: int) -> bool:
     total = await repo.proxies.count()
     if total == 0:
-        await callback.answer("Прокси пока нет", show_alert=True)
-        return
+        return False
     pages = ceil(total / PAGE_SIZE)
-    page = min(callback_data.page, pages - 1)
+    page = min(page, pages - 1)
     proxies = await repo.proxies.page(page * PAGE_SIZE, PAGE_SIZE)
     loads = await repo.proxies.accounts_count([proxy.id for proxy in proxies])
     text = f"<b>{emoji.LINK} Прокси</b> · {total}\n\nНажмите на прокси, чтобы открыть карточку."
     await edit_or_send(callback, text, proxies_list_keyboard(proxies, loads, page, pages))
+    return True
+
+
+@router.callback_query(ProxyAction.filter(F.action == "list"))
+async def callback_proxies_list(callback: CallbackQuery, callback_data: ProxyAction, repo: RequestRepo) -> None:
+    if not await render_proxies_list(callback, repo, callback_data.page):
+        await callback.answer("Прокси пока нет", show_alert=True)
+        return
     await callback.answer()
 
 
@@ -277,9 +283,11 @@ async def callback_delete_proxy(
     affected = await delete_proxies(repo, [callback_data.proxy_id])
     await repo.session.commit()
     await reload_accounts(redis, affected)
+    if not await render_proxies_list(callback, repo, callback_data.page):
+        text, keyboard = await build_menu(repo)
+        await edit_or_send(callback, text, keyboard)
     note = f" Аккаунтов на нём было: {len(affected)}, им выдам другие." if affected else ""
     await callback.answer(f"Прокси удалён.{note}", show_alert=bool(affected))
-    await callback_proxies_list(callback, ProxyAction(action="list", page=callback_data.page), repo)
 
 
 @router.callback_query(ProxyAction.filter(F.action == "check_all"))

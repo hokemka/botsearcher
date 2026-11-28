@@ -30,7 +30,7 @@ ACCOUNT_STATUS_REASONS: dict[str, str] = {
     AccountStatus.REVOKED: "сессия завершена с другого устройства или удалена",
     AccountStatus.DUPLICATED: "сессию запустили в двух местах одновременно, Telegram её сбросил",
     AccountStatus.FROZEN: "Telegram заморозил аккаунт, он только читает",
-    AccountStatus.OFFLINE: "нет связи с Telegram, скорее всего упал прокси",
+    AccountStatus.OFFLINE: "нет связи с Telegram (прокси или сеть)",
     AccountStatus.ERROR: "непредвиденная ошибка",
     AccountStatus.FLOOD: "флудвейт",
 }

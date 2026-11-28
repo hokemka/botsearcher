@@ -1,12 +1,12 @@
 from aiogram import Router
 
 from tgbot.filters.admin import IsAdmin
-from tgbot.handlers.admin import panel, proxies
+from tgbot.handlers.admin import accounts, accounts_add, panel, proxies
 
 
 def build_admin_router() -> Router:
     router = Router(name="admin")
     router.message.filter(IsAdmin())
     router.callback_query.filter(IsAdmin())
-    router.include_routers(panel.router, proxies.router)
+    router.include_routers(panel.router, accounts.router, accounts_add.router, proxies.router)
     return router

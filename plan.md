@@ -265,15 +265,15 @@ botsearcher/
 
 Подробные чек-листы лежат в `plans/`. После каждого этапа идёт коммит и пуш.
 
-| # | Этап | Файл |
-|---|---|---|
-| 1 | Каркас: бот, БД, профиль, базовая админка | [plans/01-skeleton.md](plans/01-skeleton.md) |
-| 2 | Прокси и аккаунты | [plans/02-proxies-accounts.md](plans/02-proxies-accounts.md) |
-| 3 | Чаты и поиск заказов | [plans/03-chats-search.md](plans/03-chats-search.md) |
-| 4 | Админка полностью | [plans/04-admin.md](plans/04-admin.md) |
-| 5 | ИИ (DeepSeek) | [plans/05-ai.md](plans/05-ai.md) |
-| 6 | Монетизация (Stars + CryptoBot) | [plans/06-payments.md](plans/06-payments.md) |
-| 7 | Деплой | [plans/07-deploy.md](plans/07-deploy.md) |
+| # | Этап | Статус | Файл |
+|---|---|---|---|
+| 1 | Каркас: бот, БД, профиль, базовая админка | готово | [plans/01-skeleton.md](plans/01-skeleton.md) |
+| 2 | Прокси и аккаунты | код готов, ждёт проверки на живых аккаунтах | [plans/02-proxies-accounts.md](plans/02-proxies-accounts.md) |
+| 3 | Чаты и поиск заказов | не начат | [plans/03-chats-search.md](plans/03-chats-search.md) |
+| 4 | Админка полностью | не начат | [plans/04-admin.md](plans/04-admin.md) |
+| 5 | ИИ (DeepSeek) | не начат | [plans/05-ai.md](plans/05-ai.md) |
+| 6 | Монетизация (Stars + CryptoBot) | не начат | [plans/06-payments.md](plans/06-payments.md) |
+| 7 | Деплой | не начат | [plans/07-deploy.md](plans/07-deploy.md) |
 
 ---
 ---

@@ -14,6 +14,7 @@ from tgbot.handlers import build_root_router
 from tgbot.middlewares import register_middlewares
 from tgbot.utils.commands import set_bot_commands
 from tgbot.utils.logging import setup_logging
+from userbot.auth import LoginManager
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +33,14 @@ async def main() -> None:
         session=AiohttpSession(proxy=config.bot.proxy) if config.bot.proxy else None,
         default=DefaultBotProperties(parse_mode=ParseMode.HTML, link_preview_is_disabled=True),
     )
-    dp = Dispatcher(storage=storage, config=config, redis=redis, sessionmaker=sessionmaker)
+    login_manager = LoginManager(config.telethon)
+    dp = Dispatcher(
+        storage=storage,
+        config=config,
+        redis=redis,
+        sessionmaker=sessionmaker,
+        login_manager=login_manager,
+    )
     register_middlewares(dp, sessionmaker)
     dp.include_router(build_root_router())
 
@@ -43,6 +51,7 @@ async def main() -> None:
     try:
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())
     finally:
+        await login_manager.close()
         await bot.session.close()
         await redis.aclose()
         await engine.dispose()
