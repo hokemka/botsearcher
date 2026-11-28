@@ -1,0 +1,12 @@
+settings.ini
+.env
+sessions/
+*.session
+*.session-journal
+__pycache__/
+*.pyc
+.venv/
+venv/
+logs/
+*.log
+exports/
